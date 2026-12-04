@@ -24,7 +24,14 @@ jobs:
 
       - name: Describe
         if: ${{ failure() }}
-        run: kubectl describe pods -n apps
+        run: |
+          kubectl get pods -n apps -o wide
+          kubectl describe pods -n apps
+          kubectl get events -n apps --sort-by=.lastTimestamp
+          for pod in $(kubectl get pods -n apps -o name); do
+            echo "===== logs $pod ====="
+            kubectl logs -n apps --all-containers --prefix --tail=200 "$pod" || true
+          done
 
       - name: Cleanup
         if: ${{ always() }}
