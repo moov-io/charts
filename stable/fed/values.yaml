@@ -6,6 +6,9 @@ replicaCount: 1
 
 namespace: apps
 
+# Log format for the process. Use "plain" or "json".
+logFormat: plain
+
 image:
   repository: moov/fed
   tag: ""
