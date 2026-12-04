@@ -64,11 +64,14 @@ integration-docker-hub:
 		helm test "$$name" --timeout=30s; \
 	done
 
+# quay.io/moov/ach lags behind Docker Hub. The newest tag on Quay is v1.46.0.
 integration-openshift:
 	./bin/kubectl cluster-info
 	for dir in $(CHART_DIRS); do \
 		name=$$(basename "$$dir"); \
-		helm install --set image.repository=quay.io/moov/"$$name" "$$name" ./stable/"$$name" --wait --debug; \
+		extra=""; \
+		if [ "$$name" = "ach" ]; then extra="--set image.tag=v1.46.0"; fi; \
+		helm install --set image.repository=quay.io/moov/"$$name" $$extra "$$name" ./stable/"$$name" --wait --debug; \
 		helm test "$$name" --timeout=30s; \
 	done
 
