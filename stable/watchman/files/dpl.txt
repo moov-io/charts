@@ -1,0 +1,2 @@
+"Name"	"Street_Address"	"City"	"State"	"Country"	"Postal_Code"	"Effective_Date"	"Expiration_Date"	"Standard_Order"	"Last_Update"	"Action"	"FR_Citation"
+" EXAMPLE PERSON"	"1 MAIN ST"	"ANYTOWN"	"NY"	"US"	"10001"	"01/01/2020"	"01/01/2030"	"Y"	"2020-01-01"	"FR NOTICE ADDED"	"85 F.R. 1 01/01/2020"

@@ -18,7 +18,13 @@ admin:
 
 data:
   refreshInterval: ""
+  # Directory mounted into the container as INITIAL_DATA_DIRECTORY.
+  # Set this with useChartFiles, or point it at your own data volume.
   directory: ""
+  # If true, the chart mounts bundled sample OFAC, DPL, and CSL files into
+  # data.directory (default /watchman-data). Use this when the live download
+  # is unavailable. watchman v0.23.1 panics if the OFAC download fails.
+  useChartFiles: false
 
 ofac:
   downloadTemplate: ""

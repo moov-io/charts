@@ -25,7 +25,8 @@ render: kubeconform-setup
 			"" \
 			"--set ingress.enabled=true --set ingress.hosts[0].host=chart-example.local --set ingress.hosts[0].paths[0]=/" \
 			"--set tls.enabled=true" \
-			"--set tls.enabled=true --set tls.existingSecret=test-tls"; do \
+			"--set tls.enabled=true --set tls.existingSecret=test-tls" \
+			"--set data.useChartFiles=true --set data.directory=/watchman-data"; do \
 			tmp=$$(mktemp -d); \
 			echo "=== $$name $$extra ==="; \
 			helm template "$$name" stable/"$$name"/ $$extra --output-dir "$$tmp"; \
@@ -56,11 +57,15 @@ integration-setup: setup integration-install
 	./bin/kind create cluster --wait 2m
 	./bin/kubectl create namespace apps
 
+# watchman v0.23.1 panics if the live OFAC download fails, so the test
+# mounts the sample list files from the chart.
 integration-docker-hub:
 	./bin/kubectl cluster-info
 	for dir in $(CHART_DIRS); do \
 		name=$$(basename "$$dir"); \
-		helm install "$$name" ./stable/"$$name" --wait --debug; \
+		extra=""; \
+		if [ "$$name" = "watchman" ]; then extra="--set data.useChartFiles=true --set data.directory=/watchman-data"; fi; \
+		helm install $$extra "$$name" ./stable/"$$name" --wait --debug; \
 		helm test "$$name" --timeout=30s; \
 	done
 
@@ -70,7 +75,8 @@ integration-openshift:
 	for dir in $(CHART_DIRS); do \
 		name=$$(basename "$$dir"); \
 		extra=""; \
-		if [ "$$name" = "ach" ]; then extra="--set image.tag=v1.46.0"; fi; \
+		if [ "$$name" = "ach" ]; then extra="$$extra --set image.tag=v1.46.0"; fi; \
+		if [ "$$name" = "watchman" ]; then extra="$$extra --set data.useChartFiles=true --set data.directory=/watchman-data"; fi; \
 		helm install --set image.repository=quay.io/moov/"$$name" $$extra "$$name" ./stable/"$$name" --wait --debug; \
 		helm test "$$name" --timeout=30s; \
 	done

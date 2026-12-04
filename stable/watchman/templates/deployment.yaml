@@ -54,7 +54,7 @@ spec:
             - name: DATA_REFRESH_INTERVAL
               value: {{ .Values.data.refreshInterval }}
             - name: INITIAL_DATA_DIRECTORY
-              value: {{ .Values.data.directory }}
+              value: {{ if .Values.data.useChartFiles }}{{ .Values.data.directory | default "/watchman-data" }}{{ else }}{{ .Values.data.directory }}{{ end }}
             - name: OFAC_DOWNLOAD_TEMPLATE
               value: {{ .Values.ofac.downloadTemplate }}
             - name: DPL_DOWNLOAD_TEMPLATE
@@ -109,11 +109,18 @@ spec:
               port: http
           resources:
             {{- toYaml .Values.resources | nindent 12 }}
-          {{- if .Values.tls.enabled }}
+          {{- if or .Values.tls.enabled .Values.data.useChartFiles }}
           volumeMounts:
+            {{- if .Values.tls.enabled }}
             - name: tls
               mountPath: /var/run/secrets/tls
               readOnly: true
+            {{- end }}
+            {{- if .Values.data.useChartFiles }}
+            - name: watchman-data
+              mountPath: {{ .Values.data.directory | default "/watchman-data" }}
+              readOnly: true
+            {{- end }}
           {{- end }}
       {{- with .Values.nodeSelector }}
       nodeSelector:
@@ -127,9 +134,16 @@ spec:
       tolerations:
         {{- toYaml . | nindent 8 }}
     {{- end }}
-      {{- if .Values.tls.enabled }}
+      {{- if or .Values.tls.enabled .Values.data.useChartFiles }}
       volumes:
+        {{- if .Values.tls.enabled }}
         - name: tls
           secret:
             secretName: {{ .Values.tls.existingSecret | default (printf "%s-tls" (include "watchman.fullname" .)) }}
+        {{- end }}
+        {{- if .Values.data.useChartFiles }}
+        - name: watchman-data
+          configMap:
+            name: {{ include "watchman.fullname" . }}-data
+        {{- end }}
       {{- end }}
