@@ -3,7 +3,9 @@
 [![Build Status](https://github.com/moov-io/charts/actions/workflows/docker-hub.yml/badge.svg?branch=master)](https://github.com/moov-io/charts/actions/workflows/docker-hub.yml)
 [![Apache 2 licensed](https://img.shields.io/badge/license-Apache2-blue.svg)](LICENSE)
 
-Kubernetes Helm Charts for the Moov ecosystem. All charts are in incubation phase and are expected to change in the near future.
+> **Deprecated:** These Helm charts are deprecated. They are no longer maintained beyond bug fixes. Run the official Docker images, or use your own manifests.
+
+Kubernetes Helm Charts for the Moov ecosystem.
 
 This repository does not publish a Helm chart repository yet. There is no `helm repo add` source and no packaged chart on GitHub Pages or an OCI registry. Install a chart from a clone of this repository.
 
