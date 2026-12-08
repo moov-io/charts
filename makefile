@@ -1,35 +1,47 @@
 CHART_DIRS=$(shell find ./stable -maxdepth 1 -mindepth 1 -type d)
 PLATFORM=$(shell uname -s | tr '[:upper:]' '[:lower:]')
+KUBECONFORM_VERSION=v0.8.0
+KUBERNETES_VERSION=1.37.3
+KIND_VERSION=v0.33.0
 
 all: test
 
-.PHONY: setup lint render kubeval-setup integration
+.PHONY: setup lint render kubeconform-setup test clean integration-install integration-setup integration-docker-hub integration-openshift integration-cleanup integration-destroy
 
 setup:
 	@mkdir -p ./bin/
-	curl -L https://raw.githubusercontent.com/helm/helm/master/scripts/get-helm-3 | bash
+	curl -L https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3 | bash
 
 lint:
 	@echo $(CHART_DIRS) | xargs -n1 helm lint
 
-render: kubeval-setup
+# Render each chart with the default values, with ingress enabled, and with TLS enabled.
+# Use a new temp directory for each chart and each render. Fail if kubeconform reports an error.
+render: kubeconform-setup
+	set -eu; set -o pipefail; \
 	for dir in $(CHART_DIRS); do \
 		name=$$(basename "$$dir"); \
-		tmp=$(shell mktemp -d); \
-		helm template "$$name" stable/"$$name"/ --output-dir "$$tmp"; \
-		find "$$tmp" -type f -name "*.yaml" | xargs -n1 cat; \
-		echo "---"; \
-		find "$$tmp" -type f -name "*.yaml" | xargs -n1 ./bin/kubeval --strict -v 1.16.4; \
-		rm -rf "$$tmp"; \
+		for extra in \
+			"" \
+			"--set ingress.enabled=true --set ingress.hosts[0].host=chart-example.local --set ingress.hosts[0].paths[0]=/" \
+			"--set tls.enabled=true" \
+			"--set tls.enabled=true --set tls.existingSecret=test-tls" \
+			"--set data.useChartFiles=true --set data.directory=/watchman-data"; do \
+			tmp=$$(mktemp -d); \
+			echo "=== $$name $$extra ==="; \
+			helm template "$$name" stable/"$$name"/ $$extra --output-dir "$$tmp"; \
+			./bin/kubeconform -strict -kubernetes-version $(KUBERNETES_VERSION) -summary "$$tmp"; \
+			rm -rf "$$tmp"; \
+		done; \
 	done
 
-kubeval-setup:
+kubeconform-setup:
 	@mkdir -p ./bin/
-	wget -O kubeval.tar.gz https://github.com/instrumenta/kubeval/releases/download/v0.16.1/kubeval-$(PLATFORM)-amd64.tar.gz
-	tar -xf kubeval.tar.gz kubeval
-	mv kubeval ./bin/kubeval
-	chmod +x ./bin/kubeval
-	rm kubeval*.tar.gz
+	wget -O kubeconform.tar.gz https://github.com/yannh/kubeconform/releases/download/$(KUBECONFORM_VERSION)/kubeconform-$(PLATFORM)-amd64.tar.gz
+	tar -xf kubeconform.tar.gz kubeconform
+	mv kubeconform ./bin/kubeconform
+	chmod +x ./bin/kubeconform
+	rm kubeconform.tar.gz
 
 test: lint render
 
@@ -37,27 +49,35 @@ clean: integration-cleanup
 
 integration-install:
 	@mkdir -p ./bin/
-	wget -O ./bin/kubectl https://storage.googleapis.com/kubernetes-release/release/$(shell curl -s https://storage.googleapis.com/kubernetes-release/release/stable.txt)/bin/$(PLATFORM)/amd64/kubectl
-	wget -O ./bin/kind https://github.com/kubernetes-sigs/kind/releases/download/v0.14.0/kind-$(PLATFORM)-amd64
+	wget -O ./bin/kubectl https://dl.k8s.io/release/$$(curl -L -s https://dl.k8s.io/release/stable.txt)/bin/$(PLATFORM)/amd64/kubectl
+	wget -O ./bin/kind https://github.com/kubernetes-sigs/kind/releases/download/$(KIND_VERSION)/kind-$(PLATFORM)-amd64
 	chmod +x ./bin/kubectl ./bin/kind
 
 integration-setup: setup integration-install
 	./bin/kind create cluster --wait 2m
 	./bin/kubectl create namespace apps
 
+# watchman v0.23.1 panics if the live OFAC download fails, so the test
+# mounts the sample list files from the chart.
 integration-docker-hub:
 	./bin/kubectl cluster-info
 	for dir in $(CHART_DIRS); do \
 		name=$$(basename "$$dir"); \
-		helm install "$$name" ./stable/"$$name" --wait --debug; \
+		extra=""; \
+		if [ "$$name" = "watchman" ]; then extra="--set data.useChartFiles=true --set data.directory=/watchman-data"; fi; \
+		helm install $$extra "$$name" ./stable/"$$name" --wait --debug; \
 		helm test "$$name" --timeout=30s; \
 	done
 
+# quay.io/moov/ach lags behind Docker Hub. The newest tag on Quay is v1.46.0.
 integration-openshift:
 	./bin/kubectl cluster-info
 	for dir in $(CHART_DIRS); do \
 		name=$$(basename "$$dir"); \
-		helm install --set image.repository=quay.io/moov/"$$name" "$$name" ./stable/"$$name" --wait --debug; \
+		extra=""; \
+		if [ "$$name" = "ach" ]; then extra="$$extra --set image.tag=v1.46.0"; fi; \
+		if [ "$$name" = "watchman" ]; then extra="$$extra --set data.useChartFiles=true --set data.directory=/watchman-data"; fi; \
+		helm install --set image.repository=quay.io/moov/"$$name" $$extra "$$name" ./stable/"$$name" --wait --debug; \
 		helm test "$$name" --timeout=30s; \
 	done
 

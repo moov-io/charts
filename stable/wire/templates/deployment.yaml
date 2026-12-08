@@ -36,16 +36,12 @@ spec:
               value: {{ .Values.files.ttl | default "60m" }}
             - name: LOG_FORMAT
               value: {{ .Values.logFormat | default "plain" }}
+            {{- if .Values.tls.enabled }}
             - name: HTTPS_CERT_FILE
-              valueFrom:
-                secretKeyRef:
-                  name: {{ .Release.Name }}-tls-cert
-                  key: cert
+              value: /var/run/secrets/tls/tls.crt
             - name: HTTPS_KEY_FILE
-              valueFrom:
-                secretKeyRef:
-                  name: {{ .Release.Name }}-tls-cert
-                  key: key
+              value: /var/run/secrets/tls/tls.key
+            {{- end }}
           ports:
             - name: http
               containerPort: {{ .Values.service.http.port }}
@@ -63,6 +59,12 @@ spec:
               port: http
           resources:
             {{- toYaml .Values.resources | nindent 12 }}
+          {{- if .Values.tls.enabled }}
+          volumeMounts:
+            - name: tls
+              mountPath: /var/run/secrets/tls
+              readOnly: true
+          {{- end }}
       {{- with .Values.nodeSelector }}
       nodeSelector:
         {{- toYaml . | nindent 8 }}
@@ -75,3 +77,9 @@ spec:
       tolerations:
         {{- toYaml . | nindent 8 }}
     {{- end }}
+      {{- if .Values.tls.enabled }}
+      volumes:
+        - name: tls
+          secret:
+            secretName: {{ .Values.tls.existingSecret | default (printf "%s-tls" (include "wire.fullname" .)) }}
+      {{- end }}

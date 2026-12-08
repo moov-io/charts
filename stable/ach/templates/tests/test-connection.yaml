@@ -6,15 +6,15 @@ metadata:
   labels:
     {{- include "ach.labels" . | nindent 4 }}
   annotations:
-    "helm.sh/hook": test-success
+    "helm.sh/hook": test
 spec:
   containers:
     - name: http
-      image: busybox
+      image: busybox:1.38.0
       command: ['wget']
       args: ['{{ include "ach.fullname" . }}:{{ .Values.service.http.port }}/files']
     - name: admin
-      image: busybox
+      image: busybox:1.38.0
       command: ['wget']
       args: ['{{ include "ach.fullname" . }}:{{ .Values.service.admin.port }}/metrics']
   restartPolicy: Never

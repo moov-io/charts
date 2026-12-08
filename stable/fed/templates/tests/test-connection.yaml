@@ -6,15 +6,15 @@ metadata:
   labels:
     {{- include "fed.labels" . | nindent 4 }}
   annotations:
-    "helm.sh/hook": test-success
+    "helm.sh/hook": test
 spec:
   containers:
     - name: http
-      image: busybox
+      image: busybox:1.38.0
       command: ['wget']
       args: ['{{ include "fed.fullname" . }}:{{ .Values.service.http.port }}/ping']
     - name: admin
-      image: busybox
+      image: busybox:1.38.0
       command: ['wget']
       args: ['{{ include "fed.fullname" . }}:{{ .Values.service.admin.port }}/metrics']
   restartPolicy: Never
