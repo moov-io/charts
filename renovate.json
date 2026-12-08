@@ -43,5 +43,19 @@
     }
   ],
   "groupName": "all",
-  "platformAutomerge": true
+  "platformAutomerge": true,
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "Bump appVersion for ach, fed, and imagecashletter from Docker Hub. Watchman stays on v0.x until the chart is rewritten for v1.",
+      "fileMatch": [
+        "^stable/(ach|fed|imagecashletter)/Chart\\.yaml$"
+      ],
+      "matchStrings": [
+        "appVersion:\\s+(?<currentValue>v?[0-9]+\\.[0-9]+\\.[0-9]+)\\s*"
+      ],
+      "datasourceTemplate": "docker",
+      "depNameTemplate": "moov/{{parentDir}}"
+    }
+  ]
 }

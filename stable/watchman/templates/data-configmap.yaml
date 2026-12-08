@@ -1,0 +1,22 @@
+{{- if .Values.data.useChartFiles }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "watchman.fullname" . }}-data
+  namespace: {{ .Values.namespace }}
+  labels:
+    {{- include "watchman.labels" . | nindent 4 }}
+data:
+  add.csv: |
+{{ .Files.Get "files/add.csv" | indent 4 }}
+  alt.csv: |
+{{ .Files.Get "files/alt.csv" | indent 4 }}
+  sdn.csv: |
+{{ .Files.Get "files/sdn.csv" | indent 4 }}
+  sdn_comments.csv: |
+{{ .Files.Get "files/sdn_comments.csv" | indent 4 }}
+  dpl.txt: |
+{{ .Files.Get "files/dpl.txt" | indent 4 }}
+  csl.csv: |
+{{ .Files.Get "files/csl.csv" | indent 4 }}
+{{- end }}

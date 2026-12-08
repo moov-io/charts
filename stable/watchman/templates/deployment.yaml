@@ -36,16 +36,12 @@ spec:
             - name: LOG_FORMAT
               value: {{ .Values.logFormat }}
             # HTTP Server
+            {{- if .Values.tls.enabled }}
             - name: HTTPS_CERT_FILE
-              valueFrom:
-                secretKeyRef:
-                  name: {{ .Release.Name }}-tls-cert
-                  key: cert
+              value: /var/run/secrets/tls/tls.crt
             - name: HTTPS_KEY_FILE
-              valueFrom:
-                secretKeyRef:
-                  name: {{ .Release.Name }}-tls-cert
-                  key: key
+              value: /var/run/secrets/tls/tls.key
+            {{- end }}
             - name: BASE_PATH
               value: {{ .Values.http.basePath }}
             - name: HTTP_BIND_ADDRESS
@@ -58,7 +54,7 @@ spec:
             - name: DATA_REFRESH_INTERVAL
               value: {{ .Values.data.refreshInterval }}
             - name: INITIAL_DATA_DIRECTORY
-              value: {{ .Values.data.directory }}
+              value: {{ if .Values.data.useChartFiles }}{{ .Values.data.directory | default "/watchman-data" }}{{ else }}{{ .Values.data.directory }}{{ end }}
             - name: OFAC_DOWNLOAD_TEMPLATE
               value: {{ .Values.ofac.downloadTemplate }}
             - name: DPL_DOWNLOAD_TEMPLATE
@@ -89,10 +85,10 @@ spec:
             - name: SQLITE_DB_PATH
               value: {{ .Values.database.sqlite.path }}
           ports:
-            - containerPort: 8080
+            - containerPort: {{ .Values.service.http.port }}
               name: http
               protocol: TCP
-            - containerPort: 9090
+            - containerPort: {{ .Values.service.admin.port }}
               name: admin
               protocol: TCP
           livenessProbe:
@@ -113,6 +109,19 @@ spec:
               port: http
           resources:
             {{- toYaml .Values.resources | nindent 12 }}
+          {{- if or .Values.tls.enabled .Values.data.useChartFiles }}
+          volumeMounts:
+            {{- if .Values.tls.enabled }}
+            - name: tls
+              mountPath: /var/run/secrets/tls
+              readOnly: true
+            {{- end }}
+            {{- if .Values.data.useChartFiles }}
+            - name: watchman-data
+              mountPath: {{ .Values.data.directory | default "/watchman-data" }}
+              readOnly: true
+            {{- end }}
+          {{- end }}
       {{- with .Values.nodeSelector }}
       nodeSelector:
         {{- toYaml . | nindent 8 }}
@@ -125,3 +134,16 @@ spec:
       tolerations:
         {{- toYaml . | nindent 8 }}
     {{- end }}
+      {{- if or .Values.tls.enabled .Values.data.useChartFiles }}
+      volumes:
+        {{- if .Values.tls.enabled }}
+        - name: tls
+          secret:
+            secretName: {{ .Values.tls.existingSecret | default (printf "%s-tls" (include "watchman.fullname" .)) }}
+        {{- end }}
+        {{- if .Values.data.useChartFiles }}
+        - name: watchman-data
+          configMap:
+            name: {{ include "watchman.fullname" . }}-data
+        {{- end }}
+      {{- end }}

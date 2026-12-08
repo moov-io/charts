@@ -7,3 +7,7 @@ tmp/
 /bin/kind-*
 /bin/kubectl
 kubeval-*.tar.gz
+
+/bin/kubeconform
+kubeconform.tar.gz
+kubeconform-*.tar.gz
