@@ -12,7 +12,13 @@ spec:
     - name: http
       image: busybox:1.38.0
       command: ['wget']
-      args: ['{{ include "watchman.fullname" . }}:{{ .Values.service.http.port }}/downloads']
+      args:
+        {{- if .Values.tls.enabled }}
+        - --no-check-certificate
+        - 'https://{{ include "watchman.fullname" . }}:{{ .Values.service.http.port }}/downloads'
+        {{- else }}
+        - '{{ include "watchman.fullname" . }}:{{ .Values.service.http.port }}/downloads'
+        {{- end }}
     - name: admin
       image: busybox:1.38.0
       command: ['wget']

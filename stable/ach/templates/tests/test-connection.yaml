@@ -12,7 +12,13 @@ spec:
     - name: http
       image: busybox:1.38.0
       command: ['wget']
-      args: ['{{ include "ach.fullname" . }}:{{ .Values.service.http.port }}/files']
+      args:
+        {{- if .Values.tls.enabled }}
+        - --no-check-certificate
+        - 'https://{{ include "ach.fullname" . }}:{{ .Values.service.http.port }}/files'
+        {{- else }}
+        - '{{ include "ach.fullname" . }}:{{ .Values.service.http.port }}/files'
+        {{- end }}
     - name: admin
       image: busybox:1.38.0
       command: ['wget']

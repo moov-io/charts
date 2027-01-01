@@ -99,6 +99,7 @@ spec:
             httpGet:
               path: /ping
               port: http
+              scheme: {{ if .Values.tls.enabled }}HTTPS{{ else }}HTTP{{ end }}
           readinessProbe:
             initialDelaySeconds: {{ .Values.readinessProbe.initialDelaySeconds }}
             periodSeconds: {{ .Values.readinessProbe.periodSeconds }}
@@ -107,6 +108,7 @@ spec:
             httpGet:
               path: /ping
               port: http
+              scheme: {{ if .Values.tls.enabled }}HTTPS{{ else }}HTTP{{ end }}
           resources:
             {{- toYaml .Values.resources | nindent 12 }}
           {{- if or .Values.tls.enabled .Values.data.useChartFiles }}
